@@ -75,9 +75,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   SizedBox(height: 60),
 
-                  // Welcome Back
+                  // Welcome To CVV Connect
                   Text(
-                    'Welcome Back',
+                    'Welcome To CVV Connect',
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w600,

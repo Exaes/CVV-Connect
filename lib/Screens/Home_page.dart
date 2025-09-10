@@ -2,6 +2,11 @@ import 'package:flutter/material.dart';
 import 'Home_Page_Features/events_page.dart';
 import 'Home_Page_Features/news_page.dart' as PlaceholderNews;
 import 'Home_Page_Features/map_page.dart';
+import 'Home_Page_Features/library_features.dart';
+import 'Home_Page_Features/widgets/profile_menu.dart';
+import 'Home_Page_Features/widgets/welcome_card.dart';
+import 'Home_Page_Features/widgets/stats_grid.dart';
+import 'Home_Page_Features/widgets/gate_access_card.dart';
 
 class HomeScreen extends StatefulWidget {
   @override
@@ -12,8 +17,12 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   PageController _pageController = PageController();
 
-  final List<Widget> _pages = [
-    CombinedHomePage(),
+  List<Widget> get _pages => [
+    CombinedHomePage(
+      onEventsPressed: navigateToEvents,
+      onNewsPressed: navigateToNews,
+      onMapPressed: navigateToMap,
+    ),
     EventsPage(),
     PlaceholderNews.NewsPage(),
     MapPage(),
@@ -25,50 +34,46 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Color(0xFFF5F5F5),
       appBar: AppBar(
         backgroundColor: Colors.white,
-        elevation: 1,
-        leading: Icon(Icons.menu, color: Colors.black54),
-        title: Text(
-          'Home',
-          style: TextStyle(
-            color: Colors.black87,
-            fontSize: 18,
-            fontWeight: FontWeight.w500,
-          ),
+        elevation: 2,
+        shadowColor: Colors.black.withOpacity(0.1),
+        centerTitle: false,
+        title: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.blue[50],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                Icons.school,
+                color: Colors.blue[700],
+                size: 20,
+              ),
+            ),
+            SizedBox(width: 12),
+            Text(
+              'CVV Connect',
+              style: TextStyle(
+                color: Colors.black87,
+                fontWeight: FontWeight.w700,
+                fontSize: 20,
+              ),
+            ),
+          ],
         ),
         actions: [
-          Stack(
-            children: [
-              IconButton(
-                icon: Icon(Icons.notifications_outlined, color: Colors.black54),
-                onPressed: () {},
-              ),
-              Positioned(
-                right: 8,
-                top: 8,
-                child: Container(
-                  padding: EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    color: Colors.red,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  constraints: BoxConstraints(minWidth: 16, minHeight: 16),
-                  child: Text(
-                    '3',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-            ],
-          ),
           IconButton(
-            icon: Icon(Icons.person_outline, color: Colors.black54),
-            onPressed: () {},
+            icon: Icon(Icons.notifications_outlined, color: Colors.black87),
+            onPressed: () {
+              // TODO: Add notifications functionality
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Notifications coming soon!')),
+              );
+            },
           ),
+          ProfileMenu(),
+          SizedBox(width: 12),
         ],
       ),
       body: PageView(
@@ -122,819 +127,147 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+
+  // Navigation methods for quick access
+  void navigateToEvents() {
+    setState(() {
+      _selectedIndex = 1;
+    });
+    _pageController.animateToPage(
+      1,
+      duration: Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void navigateToNews() {
+    setState(() {
+      _selectedIndex = 2;
+    });
+    _pageController.animateToPage(
+      2,
+      duration: Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
+
+  void navigateToMap() {
+    setState(() {
+      _selectedIndex = 3;
+    });
+    _pageController.animateToPage(
+      3,
+      duration: Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+    );
+  }
 }
 
-class Home_Page extends StatelessWidget {
+class CombinedHomePage extends StatefulWidget {
+  final VoidCallback? onEventsPressed;
+  final VoidCallback? onNewsPressed;
+  final VoidCallback? onMapPressed;
+
+  const CombinedHomePage({
+    Key? key,
+    this.onEventsPressed,
+    this.onNewsPressed,
+    this.onMapPressed,
+  }) : super(key: key);
+
+  @override
+  _CombinedHomePageState createState() => _CombinedHomePageState();
+}
+
+class _CombinedHomePageState extends State<CombinedHomePage> {
+  // Boolean flag to control StatsGrid visibility
+  // Set to true to HIDE the stats grid, false to SHOW it
+  // Change this value when you want to enable/disable the stats grid feature
+  bool _hideStatsGrid = true;
+
+  Future<void> _refreshHome() async {
+    // Simulate data refresh
+    await Future.delayed(Duration(milliseconds: 1500));
+    
+    // Show success message
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Home refreshed successfully!'),
+        backgroundColor: Colors.green[600],
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  void _showCalendarOptions(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Academic Calendar'),
+        content: Text('View calendar or download PDF file?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _downloadCalendar(context);
+            },
+            child: Text('Download PDF'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _downloadCalendar(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Download Calendar'),
+        content: Text('Academic Calendar download will be available soon. For now, you can access it from the college website.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    return RefreshIndicator(
+      onRefresh: _refreshHome,
+      color: Colors.blue[700],
+      backgroundColor: Colors.white,
+      child: SingleChildScrollView(
+        physics: AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Welcome Card
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFE8EAF6), Color(0xFFF3E5F5)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: Colors.indigo[100],
-                      child: Icon(Icons.school, color: Colors.indigo[700]),
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Good evening, sreehari!',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          Text(
-                            'Chinmaya Vishwa Vidyapeeth',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'Where knowledge meets wisdom.\nEmbrace your learning journey with us.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black54,
-                    height: 1.4,
-                  ),
-                ),
-                SizedBox(height: 16),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.indigo[700],
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Student',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          WelcomeCard(userName: 'Sreehari'),
 
           SizedBox(height: 24),
 
-          // Sanskrit Quote
-          Center(
-            child: Column(
-              children: [
-                Text(
-                  '"या विद्या सा विमुक्तये"',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontStyle: FontStyle.italic,
-                    color: Colors.black87,
-                  ),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  '"That is true knowledge which liberates"',
-                  style: TextStyle(fontSize: 14, color: Colors.black54),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  '- Chinmaya Mission Philosophy',
-                  style: TextStyle(fontSize: 12, color: Colors.black45),
-                ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: 32),
-
-          // Stats Cards
-          Row(
-            children: [
-              Expanded(
-                child: _buildStatsCard(
-                  icon: Icons.event,
-                  title: 'Events Registered',
-                  value: '3',
-                  color: Colors.blue,
-                ),
-              ),
-              SizedBox(width: 16),
-              Expanded(
-                child: _buildStatsCard(
-                  icon: Icons.menu_book,
-                  title: 'Library Books',
-                  value: '2',
-                  color: Colors.green,
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 16),
-
-          // Campus Access Card
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.school, color: Colors.indigo[700], size: 24),
-                SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Campus Access',
-                        style: TextStyle(fontSize: 14, color: Colors.black54),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Active',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.green[600],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStatsCard({
-    required IconData icon,
-    required String title,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24),
-          SizedBox(height: 12),
-          Text(title, style: TextStyle(fontSize: 12, color: Colors.black54)),
-          SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class QuickAccessPage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Quick Access',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
-          ),
-          SizedBox(height: 24),
-
-          _buildQuickAccessCard(
-            icon: Icons.event,
-            title: 'Events',
-            subtitle: 'Discover upcoming college events and activities',
-            onTap: () {},
-          ),
-
-          SizedBox(height: 16),
-
-          _buildQuickAccessCard(
-            icon: Icons.article,
-            title: 'News',
-            subtitle: 'Stay updated with latest college announcements',
-            onTap: () {},
-          ),
-
-          SizedBox(height: 16),
-
-          _buildQuickAccessCard(
-            icon: Icons.map,
-            title: 'Campus Map',
-            subtitle: 'Navigate our beautiful campus with ease',
-            onTap: () {},
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickAccessCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: Colors.indigo[700], size: 24),
-              SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Text(subtitle, style: TextStyle(fontSize: 14, color: Colors.black54)),
-          SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: onTap,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Explore',
-                      style: TextStyle(
-                        color: Colors.indigo[700],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward,
-                      size: 16,
-                      color: Colors.indigo[700],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class AcademicPage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        children: [
-          _buildAcademicCard(
-            icon: Icons.schedule,
-            title: 'Academic Calendar',
-            subtitle: 'Important dates, events, and deadlines',
-            onTap: () {},
-          ),
-
-          SizedBox(height: 16),
-
-          _buildAcademicCard(
-            icon: Icons.menu_book,
-            title: 'Library & Gate',
-            subtitle: 'Timings and access information',
-            onTap: () {},
-            highlighted: true,
-          ),
-
-          SizedBox(height: 16),
-
-          _buildAcademicCard(
-            icon: Icons.school,
-            title: 'Gate Access',
-            subtitle: 'Digital ID and entry logs',
-            onTap: () {},
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAcademicCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-    bool highlighted = false,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: highlighted ? Color(0xFFF8F9FF) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: highlighted ? Border.all(color: Colors.indigo[100]!) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: Colors.indigo[700], size: 24),
-              SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Text(subtitle, style: TextStyle(fontSize: 14, color: Colors.black54)),
-          SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                decoration: BoxDecoration(
-                  color: highlighted ? Colors.indigo[700] : Colors.grey[100],
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Explore →',
-                  style: TextStyle(
-                    color: highlighted ? Colors.white : Colors.black54,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class NewsPage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Recent Activity Section
-          _buildActivityItem(
-            'Submitted assignment for Computer Networks',
-            '2 hours ago',
-            'academic',
-            Colors.blue,
-          ),
-
-          SizedBox(height: 16),
-
-          _buildActivityItem(
-            'Borrowed book: "Data Structures and Algorithms"',
-            '1 day ago',
-            'library',
-            Colors.green,
-          ),
-
-          SizedBox(height: 16),
-
-          _buildActivityItem(
-            'Registered for Tech Fest 2025',
-            '3 days ago',
-            'events',
-            Colors.orange,
-          ),
-
-          SizedBox(height: 32),
-
-          // Today's Highlights
-          Row(
-            children: [
-              Text(
-                "Today's Highlights",
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
-                ),
-              ),
-              SizedBox(width: 8),
-              Icon(Icons.trending_up, color: Colors.black54, size: 20),
-            ],
-          ),
-
-          SizedBox(height: 20),
-
-          _buildHighlightCard(
-            icon: Icons.celebration,
-            title: 'Annual Cultural Fest',
-            subtitle: 'Registration opens tomorrow',
-            status: 'Starting Soon',
-            statusColor: Colors.green,
-          ),
-
-          SizedBox(height: 16),
-
-          _buildHighlightCard(
-            icon: Icons.menu_book,
-            title: 'Library Extended Hours',
-            subtitle: 'Open until 11 PM during exams',
-            status: 'Info',
-            statusColor: Colors.blue,
-          ),
-
-          SizedBox(height: 16),
-
-          _buildHighlightCard(
-            icon: Icons.person,
-            title: 'Guest Lecture Series',
-            subtitle: 'Industry experts share insights',
-            status: 'This Week',
-            statusColor: Colors.purple,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActivityItem(
-    String title,
-    String time,
-    String type,
-    Color color,
-  ) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 4,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black87,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  time,
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              type,
-              style: TextStyle(
-                fontSize: 10,
-                color: color,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHighlightCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String status,
-    required Color statusColor,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: statusColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: statusColor, size: 20),
-          ),
-          SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: statusColor,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              status,
-              style: TextStyle(
-                fontSize: 10,
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class CombinedHomePage extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Welcome Card (from Home_Page)
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFE8EAF6), Color(0xFFF3E5F5)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      backgroundColor: Colors.indigo[100],
-                      radius: 20,
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/images/my_logo.png',
-                          width: 32,
-                          height: 32,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                    ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Good evening, sreehari!',
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.black87,
-                            ),
-                          ),
-                          Text(
-                            'Chinmaya Vishwa Vidyapeeth',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.black54,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 16),
-                Text(
-                  'Where knowledge meets wisdom.\nEmbrace your learning journey with us.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.black54,
-                    height: 1.4,
-                  ),
-                ),
-                SizedBox(height: 16),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.indigo[700],
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Student',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          // Gate Access Card
+          GateAccessCard(),
 
           SizedBox(height: 24),
 
-          // Stats Grid (from Home_Page)
-          GridView.count(
-            shrinkWrap: true,
-            physics: NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 16,
-            childAspectRatio: 1.2,
-            children: [
-              _buildStatsCard(
-                icon: Icons.book_outlined,
-                title: 'Courses',
-                value: '6',
-                color: Colors.blue[600]!,
-              ),
-              _buildStatsCard(
-                icon: Icons.assignment_turned_in_outlined,
-                title: 'Assignments',
-                value: '12',
-                color: Colors.green[600]!,
-              ),
-              _buildStatsCard(
-                icon: Icons.grade_outlined,
-                title: 'GPA',
-                value: '3.8',
-                color: Colors.orange[600]!,
-              ),
-              _buildStatsCard(
-                icon: Icons.schedule_outlined,
-                title: 'Attendance',
-                value: '92%',
-                color: Colors.purple[600]!,
-              ),
-            ],
-          ),
+          // Stats Grid - conditionally shown based on _hideStatsGrid flag
+          if (!_hideStatsGrid) ...[
+            StatsGrid(),
+            SizedBox(height: 32),
+          ],
 
-          SizedBox(height: 32),
+          // Adjust spacing when stats grid is hidden
+          if (_hideStatsGrid) SizedBox(height: 8),
 
           // Quick Access Section
           Text(
@@ -951,7 +284,7 @@ class CombinedHomePage extends StatelessWidget {
             icon: Icons.event,
             title: 'Events',
             subtitle: 'Discover upcoming college events and activities',
-            onTap: () {},
+            onTap: widget.onEventsPressed ?? () {},
           ),
 
           SizedBox(height: 16),
@@ -960,7 +293,7 @@ class CombinedHomePage extends StatelessWidget {
             icon: Icons.article,
             title: 'News',
             subtitle: 'Stay updated with latest college announcements',
-            onTap: () {},
+            onTap: widget.onNewsPressed ?? () {},
           ),
 
           SizedBox(height: 16),
@@ -969,7 +302,7 @@ class CombinedHomePage extends StatelessWidget {
             icon: Icons.map,
             title: 'Campus Map',
             subtitle: 'Navigate our beautiful campus with ease',
-            onTap: () {},
+            onTap: widget.onMapPressed ?? () {},
           ),
 
           SizedBox(height: 32),
@@ -989,67 +322,31 @@ class CombinedHomePage extends StatelessWidget {
             icon: Icons.schedule,
             title: 'Academic Calendar',
             subtitle: 'Important dates, events, and deadlines',
-            onTap: () {},
+            onTap: () => _showCalendarOptions(context),
+            trailing: IconButton(
+              icon: Icon(Icons.download_outlined, color: Colors.blue[700]),
+              onPressed: () => _downloadCalendar(context),
+            ),
           ),
 
           SizedBox(height: 16),
 
           _buildAcademicCard(
             icon: Icons.menu_book,
-            title: 'Library & Gate',
+            title: 'Library access',
             subtitle: 'Timings and access information',
-            onTap: () {},
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => LibraryFeaturesPage()),
+              );
+            },
             highlighted: true,
           ),
 
           SizedBox(height: 16),
-
-          _buildAcademicCard(
-            icon: Icons.school,
-            title: 'Gate Access',
-            subtitle: 'Digital ID and entry logs',
-            onTap: () {},
-          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildStatsCard({
-    required IconData icon,
-    required String title,
-    required String value,
-    required Color color,
-  }) {
-    return Container(
-      padding: EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 24),
-          SizedBox(height: 12),
-          Text(title, style: TextStyle(fontSize: 12, color: Colors.black54)),
-          SizedBox(height: 4),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1060,69 +357,56 @@ class CombinedHomePage extends StatelessWidget {
     required String subtitle,
     required VoidCallback onTap,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: Colors.indigo[700], size: 24),
-              SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.indigo[50],
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: Colors.indigo[700], size: 24),
+            ),
+            SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
                   ),
-                ),
+                  SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 14, color: Colors.black54),
+                  ),
+                ],
               ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Text(subtitle, style: TextStyle(fontSize: 14, color: Colors.black54)),
-          SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: onTap,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Explore',
-                      style: TextStyle(
-                        color: Colors.indigo[700],
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    SizedBox(width: 4),
-                    Icon(
-                      Icons.arrow_forward,
-                      size: 16,
-                      color: Colors.indigo[700],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
+            ),
+            Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
+          ],
+        ),
       ),
     );
   }
@@ -1133,65 +417,78 @@ class CombinedHomePage extends StatelessWidget {
     required String subtitle,
     required VoidCallback onTap,
     bool highlighted = false,
+    Widget? trailing,
   }) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: highlighted ? Color(0xFFF8F9FF) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: highlighted ? Border.all(color: Colors.indigo[100]!) : null,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: Colors.indigo[700], size: 24),
-              SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.black87,
-                  ),
-                ),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: highlighted
+              ? Border.all(color: Colors.indigo[300]!, width: 2)
+              : null,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: highlighted ? Colors.indigo[100] : Colors.indigo[50],
+                borderRadius: BorderRadius.circular(10),
               ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Text(subtitle, style: TextStyle(fontSize: 14, color: Colors.black54)),
-          SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
+              child: Icon(icon, color: Colors.indigo[700], size: 24),
+            ),
+            SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 14, color: Colors.black54),
+                  ),
+                ],
+              ),
+            ),
+            if (highlighted)
               Container(
-                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                margin: EdgeInsets.only(right: 8),
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: highlighted ? Colors.indigo[700] : Colors.grey[100],
-                  borderRadius: BorderRadius.circular(20),
+                  color: Colors.indigo[700],
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  'Explore →',
+                  'NEW',
                   style: TextStyle(
-                    color: highlighted ? Colors.white : Colors.black54,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
-            ],
-          ),
-        ],
+            if (trailing != null) trailing else Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
+          ],
+        ),
       ),
     );
   }

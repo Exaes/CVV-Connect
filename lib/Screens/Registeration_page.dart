@@ -17,6 +17,7 @@ class _RegistrationPageState extends State<RegistrationPage> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _phoneController = TextEditingController();
+  final _addressController = TextEditingController();
 
   final List<String> _semesters = [
     'Semester 1',
@@ -108,6 +109,47 @@ class _RegistrationPageState extends State<RegistrationPage> {
           controller: controller,
           obscureText: isPassword,
           validator: validator,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: TextStyle(color: Colors.grey[400]),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Colors.grey[300]!),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: Color(0xFF4A5568)),
+            ),
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAddressField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    String? Function(String?)? validator,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+            color: Color(0xFF4A5568),
+          ),
+        ),
+        SizedBox(height: 8),
+        TextFormField(
+          controller: controller,
+          validator: validator,
+          maxLines: 3,
+          minLines: 2,
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(color: Colors.grey[400]),
@@ -364,6 +406,22 @@ class _RegistrationPageState extends State<RegistrationPage> {
                             return null;
                           },
                         ),
+                        SizedBox(height: 16),
+                        _buildAddressField(
+                          controller: _addressController,
+                          label: 'Address',
+                          hint:
+                              'Enter your full address\n(House/Flat, Street, City, State, PIN)',
+                          validator: (value) {
+                            if (value?.isEmpty ?? true) {
+                              return 'Please enter your address';
+                            }
+                            if (value!.length < 10) {
+                              return 'Please enter a complete address';
+                            }
+                            return null;
+                          },
+                        ),
                         SizedBox(height: 32),
                         SizedBox(
                           width: double.infinity,
@@ -421,6 +479,17 @@ class _RegistrationPageState extends State<RegistrationPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _fullNameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _phoneController.dispose();
+    _addressController.dispose();
+    super.dispose();
   }
 }
 

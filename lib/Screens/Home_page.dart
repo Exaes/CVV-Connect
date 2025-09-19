@@ -1,4 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:dio/dio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:path/path.dart' as p;
 import 'Home_Page_Features/events_page.dart';
 import 'Home_Page_Features/news_page.dart' as PlaceholderNews;
 import 'Home_Page_Features/map_page.dart';
@@ -45,11 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: Colors.blue[50],
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                Icons.school,
-                color: Colors.blue[700],
-                size: 20,
-              ),
+              child: Icon(Icons.school, color: Colors.blue[700], size: 20),
             ),
             SizedBox(width: 12),
             Text(
@@ -185,10 +187,14 @@ class _CombinedHomePageState extends State<CombinedHomePage> {
   // Change this value when you want to enable/disable the stats grid feature
   bool _hideStatsGrid = true;
 
+  // Academic Calendar Download Configuration
+  static const String calendarUrl = 'https://example.com/academic-calendar-2024-25.pdf';
+  static const String calendarFileName = 'Academic_Calendar_2024-25.pdf';
+
   Future<void> _refreshHome() async {
     // Simulate data refresh
     await Future.delayed(Duration(milliseconds: 1500));
-    
+
     // Show success message
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -213,7 +219,7 @@ class _CombinedHomePageState extends State<CombinedHomePage> {
           TextButton(
             onPressed: () {
               Navigator.pop(context);
-              _downloadCalendar(context);
+              _downloadCalendar();
             },
             child: Text('Download PDF'),
           ),
@@ -222,20 +228,206 @@ class _CombinedHomePageState extends State<CombinedHomePage> {
     );
   }
 
-  void _downloadCalendar(BuildContext context) {
+  Future<void> _downloadCalendar() async {
+    try {
+      // Show loading dialog
+      _showLoadingDialog();
+
+      // Check and request storage permission
+      if (Platform.isAndroid) {
+        PermissionStatus permission = await Permission.storage.status;
+        if (permission != PermissionStatus.granted) {
+          permission = await Permission.storage.request();
+          if (permission != PermissionStatus.granted) {
+            Navigator.pop(context); // Close loading dialog
+            _showErrorDialog('Storage permission is required to download files');
+            return;
+          }
+        }
+      }
+
+      // Get the Downloads directory
+      Directory? downloadsDirectory;
+      if (Platform.isAndroid) {
+        // Try to access the Downloads folder
+        downloadsDirectory = Directory('/storage/emulated/0/Download');
+        if (!await downloadsDirectory.exists()) {
+          // Fallback to external storage directory
+          downloadsDirectory = await getExternalStorageDirectory();
+        }
+      } else if (Platform.isIOS) {
+        // For iOS, use documents directory
+        downloadsDirectory = await getApplicationDocumentsDirectory();
+      }
+
+      if (downloadsDirectory == null) {
+        Navigator.pop(context);
+        _showErrorDialog('Could not access storage directory');
+        return;
+      }
+
+      // Create the full file path
+      final String filePath = p.join(downloadsDirectory.path, calendarFileName);
+
+      // Download the file using Dio
+      final dio = Dio();
+      await dio.download(
+        calendarUrl,
+        filePath,
+        onReceiveProgress: (received, total) {
+          if (total != -1) {
+            double progress = received / total;
+            print('Download progress: ${(progress * 100).toInt()}%');
+            // You could update a progress indicator here
+          }
+        },
+      );
+
+      Navigator.pop(context); // Close loading dialog
+
+      // Show success dialog
+      _showSuccessDialog(filePath);
+
+    } catch (e) {
+      Navigator.pop(context); // Close loading dialog
+      print('Download error: $e');
+      _showErrorDialog('Download failed. Please check your internet connection and try again.');
+    }
+  }
+
+  void _showLoadingDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Download Calendar'),
-        content: Text('Academic Calendar download will be available soon. For now, you can access it from the college website.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
+      barrierDismissible: false,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.indigo[600]!),
+              ),
+              SizedBox(height: 16),
+              Text(
+                'Downloading Academic Calendar...',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Please wait while we download the file',
+                style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     );
+  }
+
+  void _showSuccessDialog(String filePath) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.green[600], size: 24),
+              SizedBox(width: 8),
+              Text('Download Complete'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Academic Calendar has been successfully downloaded!'),
+              SizedBox(height: 12),
+              Container(
+                padding: EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey[100],
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.folder, color: Colors.grey[600], size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Saved to: ${Platform.isAndroid ? 'Downloads' : 'Documents'} folder',
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('OK'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _openFileManager();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.indigo[600],
+              ),
+              child: Text('Open Folder', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.error, color: Colors.red[600], size: 24),
+              SizedBox(width: 8),
+              Text('Download Failed'),
+            ],
+          ),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text('OK'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _downloadCalendar(); // Retry download
+              },
+              child: Text('Retry'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _openFileManager() {
+    // This will open the file manager app on Android
+    // For iOS, files are in the app's documents directory
+    if (Platform.isAndroid) {
+      // You could use intent to open file manager
+      // For now, show a message
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Check your Downloads folder in the file manager'),
+          backgroundColor: Colors.green[600],
+        ),
+      );
+    }
   }
 
   @override
@@ -246,107 +438,106 @@ class _CombinedHomePageState extends State<CombinedHomePage> {
       backgroundColor: Colors.white,
       child: SingleChildScrollView(
         physics: AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Welcome Card
-          WelcomeCard(userName: 'Sreehari'),
+        padding: EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Welcome Card
+            WelcomeCard(userName: 'Sreehari'),
 
-          SizedBox(height: 24),
+            SizedBox(height: 24),
 
-          // Gate Access Card
-          GateAccessCard(),
+            // Gate Access Card
+            GateAccessCard(),
 
-          SizedBox(height: 24),
+            SizedBox(height: 24),
 
-          // Stats Grid - conditionally shown based on _hideStatsGrid flag
-          if (!_hideStatsGrid) ...[
-            StatsGrid(),
+            // Stats Grid - conditionally shown based on _hideStatsGrid flag
+            if (!_hideStatsGrid) ...[StatsGrid(), SizedBox(height: 32)],
+
+            // Adjust spacing when stats grid is hidden
+            if (_hideStatsGrid) SizedBox(height: 8),
+
+            // Quick Access Section
+            Text(
+              'Quick Access',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 16),
+
+            _buildQuickAccessCard(
+              icon: Icons.event,
+              title: 'Events',
+              subtitle: 'Discover upcoming college events and activities',
+              onTap: widget.onEventsPressed ?? () {},
+            ),
+
+            SizedBox(height: 16),
+
+            _buildQuickAccessCard(
+              icon: Icons.article,
+              title: 'News',
+              subtitle: 'Stay updated with latest college announcements',
+              onTap: widget.onNewsPressed ?? () {},
+            ),
+
+            SizedBox(height: 16),
+
+            _buildQuickAccessCard(
+              icon: Icons.map,
+              title: 'Campus Map',
+              subtitle: 'Navigate our beautiful campus with ease',
+              onTap: widget.onMapPressed ?? () {},
+            ),
+
             SizedBox(height: 32),
+
+            // Academic Section
+            Text(
+              'Academic Services',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            SizedBox(height: 16),
+
+            _buildAcademicCard(
+              icon: Icons.schedule,
+              title: 'Academic Calendar',
+              subtitle: 'Important dates, events, and deadlines',
+              onTap: () => _showCalendarOptions(context),
+              trailing: IconButton(
+                icon: Icon(Icons.download_outlined, color: Colors.blue[700]),
+                onPressed: () => _downloadCalendar(),
+              ),
+            ),
+
+            SizedBox(height: 16),
+
+            _buildAcademicCard(
+              icon: Icons.menu_book,
+              title: 'Library access',
+              subtitle: 'Timings and access information',
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => LibraryFeaturesPage(),
+                  ),
+                );
+              },
+              highlighted: true,
+            ),
+
+            SizedBox(height: 16),
           ],
-
-          // Adjust spacing when stats grid is hidden
-          if (_hideStatsGrid) SizedBox(height: 8),
-
-          // Quick Access Section
-          Text(
-            'Quick Access',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
-          ),
-          SizedBox(height: 16),
-
-          _buildQuickAccessCard(
-            icon: Icons.event,
-            title: 'Events',
-            subtitle: 'Discover upcoming college events and activities',
-            onTap: widget.onEventsPressed ?? () {},
-          ),
-
-          SizedBox(height: 16),
-
-          _buildQuickAccessCard(
-            icon: Icons.article,
-            title: 'News',
-            subtitle: 'Stay updated with latest college announcements',
-            onTap: widget.onNewsPressed ?? () {},
-          ),
-
-          SizedBox(height: 16),
-
-          _buildQuickAccessCard(
-            icon: Icons.map,
-            title: 'Campus Map',
-            subtitle: 'Navigate our beautiful campus with ease',
-            onTap: widget.onMapPressed ?? () {},
-          ),
-
-          SizedBox(height: 32),
-
-          // Academic Section
-          Text(
-            'Academic Services',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
-            ),
-          ),
-          SizedBox(height: 16),
-
-          _buildAcademicCard(
-            icon: Icons.schedule,
-            title: 'Academic Calendar',
-            subtitle: 'Important dates, events, and deadlines',
-            onTap: () => _showCalendarOptions(context),
-            trailing: IconButton(
-              icon: Icon(Icons.download_outlined, color: Colors.blue[700]),
-              onPressed: () => _downloadCalendar(context),
-            ),
-          ),
-
-          SizedBox(height: 16),
-
-          _buildAcademicCard(
-            icon: Icons.menu_book,
-            title: 'Library access',
-            subtitle: 'Timings and access information',
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => LibraryFeaturesPage()),
-              );
-            },
-            highlighted: true,
-          ),
-
-          SizedBox(height: 16),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -486,7 +677,10 @@ class _CombinedHomePageState extends State<CombinedHomePage> {
                   ),
                 ),
               ),
-            if (trailing != null) trailing else Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
+            if (trailing != null)
+              trailing
+            else
+              Icon(Icons.arrow_forward_ios, size: 16, color: Colors.black54),
           ],
         ),
       ),

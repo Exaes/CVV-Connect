@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "856336459061",
+    "project_id": "cvvconnect-523b0",
+    "storage_bucket": "cvvconnect-523b0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:856336459061:android:9895984ea939ccc43a987c",
+        "android_client_info": {
+          "package_name": "com.example.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFvIki_BCoE05dwUijjNUaYhuBYDBtT1E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

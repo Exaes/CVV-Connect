@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:app/Screens/OTP_Verification_Page.dart';
+import '../services/auth_service.dart';
+import 'OTP_Verification_Page.dart';
 
 class RegistrationPage extends StatefulWidget {
   @override
@@ -8,9 +9,12 @@ class RegistrationPage extends StatefulWidget {
 
 class _RegistrationPageState extends State<RegistrationPage> {
   final _formKey = GlobalKey<FormState>();
+  final AuthService _authService = AuthService();
+
   String _selectedUserType = 'Student';
   String? _selectedSemester;
   String? _selectedProgramme;
+  bool _isLoading = false;
 
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -45,22 +49,85 @@ class _RegistrationPageState extends State<RegistrationPage> {
     'Master of Business Administration (MBA)',
   ];
 
-  void _createAccount() {
-    if (_formKey.currentState!.validate()) {
-      if (_selectedUserType == 'Student' &&
-          (_selectedSemester == null || _selectedProgramme == null)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Please select semester and programme')),
-        );
-        return;
-      }
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) =>
-              OTPVerificationScreen(email: _emailController.text),
-        ),
+  Future<void> _createAccount() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (_selectedUserType == 'Student' &&
+        (_selectedSemester == null || _selectedProgramme == null)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Please select semester and programme')),
       );
+      return;
+    }
+
+    if (_passwordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Passwords do not match')));
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      print('🚀 Starting registration process...');
+
+      // Generate roll number for students
+      String rollNumber = '';
+      if (_selectedUserType == 'Student') {
+        rollNumber =
+            'STU${DateTime.now().millisecondsSinceEpoch.toString().substring(8)}';
+      }
+
+      print('📝 Generated roll number: $rollNumber');
+      print('📧 Registering user with email: ${_emailController.text.trim()}');
+
+      // Register with Firebase Auth (with timeout)
+      await _authService
+          .registerWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text,
+            fullName: _fullNameController.text.trim(),
+            phoneNumber: _phoneController.text.trim(),
+            address: _addressController.text.trim(),
+            department: _selectedProgramme ?? '',
+            year: _selectedSemester ?? '',
+            rollNumber: rollNumber,
+          )
+          .timeout(
+            Duration(seconds: 30),
+            onTimeout: () {
+              throw 'Registration timed out. Please check your internet connection and try again.';
+            },
+          );
+
+      print('✅ Registration successful!');
+
+      // Navigate to email verification page
+      if (mounted) {
+        print('📧 Navigating to email verification page...');
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                EmailVerificationScreen(email: _emailController.text.trim()),
+          ),
+        );
+      }
+    } catch (e) {
+      print('❌ Registration failed with error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Registration failed: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -427,21 +494,32 @@ class _RegistrationPageState extends State<RegistrationPage> {
                           width: double.infinity,
                           height: 48,
                           child: ElevatedButton(
-                            onPressed: _createAccount,
+                            onPressed: _isLoading ? null : _createAccount,
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Color(0xFF4A5568),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
-                            child: Text(
-                              'Create Account',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                              ),
-                            ),
+                            child: _isLoading
+                                ? SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : Text(
+                                    'Create Account',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white,
+                                    ),
+                                  ),
                           ),
                         ),
                         SizedBox(height: 16),

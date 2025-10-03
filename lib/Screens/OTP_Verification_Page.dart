@@ -1,54 +1,95 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:app/Screens/Home_page.dart';
+import '../services/auth_service.dart';
 
-class OTPVerificationScreen extends StatefulWidget {
+class EmailVerificationScreen extends StatefulWidget {
   final String email;
-  const OTPVerificationScreen({Key? key, required this.email})
+  const EmailVerificationScreen({Key? key, required this.email})
     : super(key: key);
 
   @override
-  _OTPVerificationScreenState createState() => _OTPVerificationScreenState();
+  _EmailVerificationScreenState createState() =>
+      _EmailVerificationScreenState();
 }
 
-class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
-  List<TextEditingController> controllers = List.generate(
-    6,
-    (index) => TextEditingController(),
-  );
-  List<FocusNode> focusNodes = List.generate(6, (index) => FocusNode());
+class _EmailVerificationScreenState extends State<EmailVerificationScreen> {
+  bool _isLoading = false;
+  final AuthService _authService = AuthService();
 
   @override
   void dispose() {
-    for (var controller in controllers) {
-      controller.dispose();
-    }
-    for (var focusNode in focusNodes) {
-      focusNode.dispose();
-    }
     super.dispose();
   }
 
-  void _onOTPDigitChanged(String value, int index) {
-    if (value.isNotEmpty && index < 5) {
-      focusNodes[index + 1].requestFocus();
-    } else if (value.isEmpty && index > 0) {
-      focusNodes[index - 1].requestFocus();
+  Future<void> _resendVerificationEmail() async {
+    setState(() => _isLoading = true);
+
+    try {
+      await _authService.sendEmailVerification();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Verification email resent successfully!'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to resend email: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
-  void _verifyOTP() {
-    String otp = controllers.map((controller) => controller.text).join();
-    if (otp.length == 6) {
-      // Navigate to success page first
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => NextPage()),
-      );
-    } else {
+  Future<void> _checkVerificationStatus() async {
+    setState(() => _isLoading = true);
+
+    try {
+      // Use the AuthService method that handles reload and Firestore update
+      bool isVerified = await _authService.completeEmailVerification();
+
+      if (isVerified) {
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Email verified successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        // Navigate to home page
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => HomeScreen()),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Please verify your email first by clicking the link in your inbox. The link may take a few seconds to become active.',
+            ),
+            backgroundColor: Colors.orange,
+            duration: Duration(seconds: 4),
+          ),
+        );
+      }
+    } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Please enter complete 6-digit OTP')),
+        SnackBar(
+          content: Text('Error checking verification: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -117,9 +158,18 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                   ),
                   child: Column(
                     children: [
-                      // Verify Your Account
+                      // Email icon
+                      Icon(
+                        Icons.email_outlined,
+                        size: 64,
+                        color: Color(0xFF6B7280),
+                      ),
+
+                      SizedBox(height: 24),
+
+                      // Title
                       Text(
-                        'Verify Your Account',
+                        'Verify Your Email',
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w600,
@@ -130,121 +180,132 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                       SizedBox(height: 12),
 
                       // Description
-                      Text(
-                        'Enter the 6-digit code sent to your email',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF718096),
+                      RichText(
+                        textAlign: TextAlign.center,
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Color(0xFF718096),
+                            height: 1.5,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: 'We\'ve sent a verification link to:\n',
+                            ),
+                            TextSpan(
+                              text:
+                                  '(Don\'t forget to check your spam folder!)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF4A5568),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
 
                       SizedBox(height: 8),
 
-                      // Email
-                      Text(
-                        widget.email,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Color(0xFF2D3748),
-                          fontWeight: FontWeight.w500,
+                      // Email container
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 12,
+                          horizontal: 16,
                         ),
-                      ),
-
-                      SizedBox(height: 32),
-
-                      // Verification Code label
-                      Align(
-                        alignment: Alignment.centerLeft,
+                        decoration: BoxDecoration(
+                          color: Color(0xFFF7FAFC),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Color(0xFFE2E8F0)),
+                        ),
                         child: Text(
-                          'Verification Code',
+                          widget.email,
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w500,
                             color: Color(0xFF2D3748),
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
 
-                      SizedBox(height: 16),
+                      SizedBox(height: 32),
 
-                      // OTP Input fields
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: List.generate(6, (index) {
-                          return Container(
-                            width: 40,
-                            height: 50,
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Color(0xFFE2E8F0),
-                                width: 1.5,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: TextField(
-                              controller: controllers[index],
-                              focusNode: focusNodes[index],
-                              textAlign: TextAlign.center,
-                              keyboardType: TextInputType.number,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(1),
-                              ],
+                      // Instructions container
+                      Container(
+                        padding: EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Color(0xFFFFF8E1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Color(0xFFFFE082)),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Next Steps:',
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                                 color: Color(0xFF2D3748),
                               ),
-                              decoration: InputDecoration(
-                                border: InputBorder.none,
-                                counterText: '',
-                              ),
-                              onChanged: (value) =>
-                                  _onOTPDigitChanged(value, index),
                             ),
-                          );
-                        }),
+                            SizedBox(height: 8),
+                            Text(
+                              '1. Check your email inbox\n2. Click the verification link\n3. Return here and click "I\'ve Verified"',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF4A5568),
+                                height: 1.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
 
                       SizedBox(height: 32),
 
-                      // Verify OTP Button
+                      // I've Verified Button
                       SizedBox(
                         width: double.infinity,
                         height: 48,
                         child: ElevatedButton(
-                          onPressed: _verifyOTP,
+                          onPressed: _isLoading
+                              ? null
+                              : _checkVerificationStatus,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Color(0xFF6B7280),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
                           ),
-                          child: Text(
-                            'Verify OTP',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                          child: _isLoading
+                              ? SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : Text(
+                                  'I\'ve Verified My Email',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                         ),
                       ),
 
-                      SizedBox(height: 20),
+                      SizedBox(height: 16),
 
-                      // Resend verification code
+                      // Resend verification email
                       TextButton(
-                        onPressed: () {
-                          // Handle resend OTP
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Verification code resent!'),
-                            ),
-                          );
-                        },
+                        onPressed: _isLoading ? null : _resendVerificationEmail,
                         child: Text(
-                          'Resend verification code',
+                          'Resend verification email',
                           style: TextStyle(
                             color: Color(0xFF6B7280),
                             fontSize: 14,

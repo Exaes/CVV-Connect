@@ -2,62 +2,128 @@ import 'package:flutter/material.dart';
 import '../../Profile_Menu/profile_screen.dart';
 import '../../Profile_Menu/settings_screen.dart';
 import '../../Profile_Menu/help_support_screen.dart';
+import '../../../admin/admin_login.dart';
+import '../../../services/auth_service.dart';
 
-class ProfileMenu extends StatelessWidget {
+class ProfileMenu extends StatefulWidget {
+  @override
+  _ProfileMenuState createState() => _ProfileMenuState();
+}
+
+class _ProfileMenuState extends State<ProfileMenu> {
+  final AuthService _authService = AuthService();
+  bool _isAdmin = false;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAdminStatus();
+  }
+
+  Future<void> _checkAdminStatus() async {
+    try {
+      print(
+        '🔍 Checking admin status for user: ${_authService.currentUser?.email}',
+      );
+      bool isAdmin = await _authService.isAdmin();
+      print('📊 Admin check result: $isAdmin');
+
+      if (mounted) {
+        setState(() {
+          _isAdmin = isAdmin;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('❌ Error checking admin status: $e');
+      if (mounted) {
+        setState(() {
+          _isAdmin = false;
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       icon: Icon(Icons.person_outline, color: Colors.black54),
       onSelected: (value) => _handleMenuSelection(context, value),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       elevation: 8,
       offset: Offset(0, 50),
-      itemBuilder: (BuildContext context) => [
-        PopupMenuItem<String>(
-          value: 'profile',
-          child: _buildMenuItem(
-            icon: Icons.person,
-            title: 'My Profile',
-            subtitle: 'View and edit profile',
+      // Add onOpened callback to refresh admin status when menu is opened
+      onOpened: () {
+        _checkAdminStatus(); // Refresh admin status when menu is opened
+      },
+      itemBuilder: (BuildContext context) {
+        List<PopupMenuEntry<String>> items = [
+          PopupMenuItem<String>(
+            value: 'profile',
+            child: _buildMenuItem(
+              icon: Icons.person,
+              title: 'My Profile',
+              subtitle: 'View and edit profile',
+            ),
           ),
-        ),
-        PopupMenuItem<String>(
-          value: 'settings',
-          child: _buildMenuItem(
-            icon: Icons.settings,
-            title: 'Settings',
-            subtitle: 'App preferences',
+          PopupMenuItem<String>(
+            value: 'settings',
+            child: _buildMenuItem(
+              icon: Icons.settings,
+              title: 'Settings',
+              subtitle: 'App preferences',
+            ),
           ),
-        ),
-        PopupMenuItem<String>(
-          value: 'help',
-          child: _buildMenuItem(
-            icon: Icons.help_outline,
-            title: 'Help & Support',
-            subtitle: 'Get assistance',
+        ];
+
+        // Add Admin Portal option only for admins
+        if (_isAdmin && !_isLoading) {
+          items.add(
+            PopupMenuItem<String>(
+              value: 'admin',
+              child: _buildMenuItem(
+                icon: Icons.admin_panel_settings,
+                title: 'Admin Portal',
+                subtitle: 'Access admin dashboard',
+                isAdmin: true,
+              ),
+            ),
+          );
+        }
+
+        items.addAll([
+          PopupMenuItem<String>(
+            value: 'help',
+            child: _buildMenuItem(
+              icon: Icons.help_outline,
+              title: 'Help & Support',
+              subtitle: 'Get assistance',
+            ),
           ),
-        ),
-        PopupMenuItem<String>(
-          value: 'about',
-          child: _buildMenuItem(
-            icon: Icons.info_outline,
-            title: 'About',
-            subtitle: 'App information',
+          PopupMenuItem<String>(
+            value: 'about',
+            child: _buildMenuItem(
+              icon: Icons.info_outline,
+              title: 'About',
+              subtitle: 'App information',
+            ),
           ),
-        ),
-        PopupMenuDivider(),
-        PopupMenuItem<String>(
-          value: 'logout',
-          child: _buildMenuItem(
-            icon: Icons.logout,
-            title: 'Logout',
-            subtitle: 'Sign out of app',
-            isDestructive: true,
+          PopupMenuDivider(),
+          PopupMenuItem<String>(
+            value: 'logout',
+            child: _buildMenuItem(
+              icon: Icons.logout,
+              title: 'Logout',
+              subtitle: 'Sign out of app',
+              isDestructive: true,
+            ),
           ),
-        ),
-      ],
+        ]);
+
+        return items;
+      },
     );
   }
 
@@ -66,11 +132,16 @@ class ProfileMenu extends StatelessWidget {
     required String title,
     required String subtitle,
     bool isDestructive = false,
+    bool isAdmin = false,
   }) {
     return ListTile(
       leading: Icon(
         icon,
-        color: isDestructive ? Colors.red[600] : Colors.black54,
+        color: isDestructive
+            ? Colors.red[600]
+            : isAdmin
+            ? Colors.purple[700]
+            : Colors.black54,
         size: 20,
       ),
       title: Text(
@@ -78,15 +149,16 @@ class ProfileMenu extends StatelessWidget {
         style: TextStyle(
           fontSize: 14,
           fontWeight: FontWeight.w500,
-          color: isDestructive ? Colors.red[600] : Colors.black87,
+          color: isDestructive
+              ? Colors.red[600]
+              : isAdmin
+              ? Colors.purple[700]
+              : Colors.black87,
         ),
       ),
       subtitle: Text(
         subtitle,
-        style: TextStyle(
-          fontSize: 11,
-          color: Colors.black54,
-        ),
+        style: TextStyle(fontSize: 11, color: Colors.black54),
       ),
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       dense: true,
@@ -100,6 +172,9 @@ class ProfileMenu extends StatelessWidget {
         break;
       case 'settings':
         _navigateToSettings(context);
+        break;
+      case 'admin':
+        _navigateToAdminPortal(context);
         break;
       case 'help':
         _navigateToHelp(context);
@@ -116,27 +191,28 @@ class ProfileMenu extends StatelessWidget {
   void _navigateToProfile(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => ProfileScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => ProfileScreen()),
     );
   }
 
   void _navigateToSettings(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => SettingsScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => SettingsScreen()),
+    );
+  }
+
+  void _navigateToAdminPortal(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => AdminLoginPage()),
     );
   }
 
   void _navigateToHelp(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => HelpSupportScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => HelpSupportScreen()),
     );
   }
 
@@ -156,11 +232,7 @@ class ProfileMenu extends StatelessWidget {
                   color: Colors.indigo[50],
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(
-                  Icons.school,
-                  color: Colors.indigo[700],
-                  size: 24,
-                ),
+                child: Icon(Icons.school, color: Colors.indigo[700], size: 24),
               ),
               SizedBox(width: 12),
               Text(
@@ -224,10 +296,7 @@ class ProfileMenu extends StatelessWidget {
               SizedBox(height: 16),
               Text(
                 '© 2025 Chinmaya Vishwa Vidyapeeth\nAll rights reserved.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.black54,
-                ),
+                style: TextStyle(fontSize: 12, color: Colors.black54),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -242,10 +311,7 @@ class ProfileMenu extends StatelessWidget {
             ),
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Close',
-                style: TextStyle(color: Colors.indigo[700]),
-              ),
+              child: Text('Close', style: TextStyle(color: Colors.indigo[700])),
             ),
           ],
         );
@@ -269,13 +335,7 @@ class ProfileMenu extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.black87,
-            ),
-          ),
+          Text(value, style: TextStyle(fontSize: 12, color: Colors.black87)),
         ],
       ),
     );
@@ -287,11 +347,7 @@ class ProfileMenu extends StatelessWidget {
       context: context,
       applicationName: 'CVV Connect',
       applicationVersion: '1.0.0',
-      applicationIcon: Icon(
-        Icons.school,
-        size: 48,
-        color: Colors.indigo[700],
-      ),
+      applicationIcon: Icon(Icons.school, size: 48, color: Colors.indigo[700]),
     );
   }
 
@@ -312,11 +368,7 @@ class ProfileMenu extends StatelessWidget {
                   color: Colors.red[50],
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Icon(
-                  Icons.logout,
-                  color: Colors.red[600],
-                  size: 24,
-                ),
+                child: Icon(Icons.logout, color: Colors.red[600], size: 24),
               ),
               SizedBox(width: 12),
               Text(
@@ -335,10 +387,7 @@ class ProfileMenu extends StatelessWidget {
             children: [
               Text(
                 'Are you sure you want to logout?',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.black87,
-                ),
+                style: TextStyle(fontSize: 16, color: Colors.black87),
               ),
               SizedBox(height: 12),
               Container(
@@ -405,7 +454,7 @@ class ProfileMenu extends StatelessWidget {
   void _performLogout(BuildContext context) {
     // Close the dialog
     Navigator.of(context).pop();
-    
+
     // Show loading indicator
     showDialog(
       context: context,
@@ -426,10 +475,7 @@ class ProfileMenu extends StatelessWidget {
               SizedBox(height: 16),
               Text(
                 'Logging out...',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.black54,
-                ),
+                style: TextStyle(fontSize: 14, color: Colors.black54),
               ),
             ],
           ),
@@ -441,7 +487,7 @@ class ProfileMenu extends StatelessWidget {
     Future.delayed(Duration(seconds: 2), () {
       Navigator.of(context).pop(); // Close loading dialog
       Navigator.of(context).pushReplacementNamed('/login');
-      
+
       // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -454,9 +500,7 @@ class ProfileMenu extends StatelessWidget {
           ),
           backgroundColor: Colors.green[600],
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       );
     });
